@@ -1,4 +1,4 @@
-name: build-ff-ipa
+name: build-ff-tipa
 on:
   workflow_dispatch:
 
@@ -34,20 +34,22 @@ jobs:
           brew install zsign || true
           python3 -m pip install --user lief || true
           
-      - name: Fetch IPA & Inject
-        env:
-          FF_IPA_URL: ${{ secrets.FF_IPA_URL }}
-          P12_BASE64: ${{ secrets.P12_BASE64 }}
-          P12_PASSWORD: ${{ secrets.P12_PASSWORD }}
-          MOBILEPROVISION_BASE64: ${{ secrets.MOBILEPROVISION_BASE64 }}
+      - name: Auto Fetch IPA
         run: |
-          curl -fL -o input.ipa "$FF_IPA_URL"
+          python3 scripts/fetch_ipa.py
+          curl -fL -o input.ipa "$(cat ipa_url.txt)"
+          
+      - name: Inject & Build tipa
+        run: |
           chmod +x scripts/inject.sh
           bash scripts/inject.sh ffesp.dylib input.ipa FreeFire-ESP
+          # Doi ten thanh .tipa cho TrollStore de nhan dien
+          mv FreeFire-ESP-unsigned.ipa FreeFire-ESP.tipa
           
       - name: Upload Artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: FF-Hack-Bundle
+          name: FF-Hack-Tipa
           path: |
-            *.ipa
+            *.tipa
+            FFLauncher.ipa
